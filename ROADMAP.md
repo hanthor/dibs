@@ -30,7 +30,8 @@ the project is headed next.
 1. **Trust and abuse controls:** improve spam resistance for public idea intake,
    including clearer moderation states and rate/quality signals for idea contributors.
    See the [proposed idea-intake trust design](docs/idea-intake-trust.md);
-   implementation follows in separate issues.
+   [rate limits](https://github.com/hivecommons/dibs/issues/789) and
+   [moderation states](https://github.com/hivecommons/dibs/issues/790) are tracked separately.
 2. **Forge and repo coverage:** define what it takes to support issue hosts other than GitHub
    targets while growing the repository registry beyond hive-managed projects.
 3. **Credit-wall integrations:** the [consumer API reference](docs/credit-wall-api.md)

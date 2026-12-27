@@ -1,7 +1,14 @@
 # Trust and abuse controls for idea intake
 
-Status: proposed design, not implemented. Tracks [issue #264](https://github.com/hivecommons/dibs/issues/264).
-Implementation should follow in separate issues; this note does not change API behavior.
+Status: proposed design, not implemented; proposed in
+[issue #264](https://github.com/hivecommons/dibs/issues/264). This note does not
+change API behavior. Implementation is tracked in:
+
+- per-ideator rate limits: [#789](https://github.com/hivecommons/dibs/issues/789)
+- moderation states and eligibility checks, including how existing ideas are
+  treated: [#790](https://github.com/hivecommons/dibs/issues/790)
+
+The quality hint has no implementation issue yet.
 
 ## Goals and boundaries
 
