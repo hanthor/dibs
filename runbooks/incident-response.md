@@ -101,7 +101,8 @@ falls back to the deterministic path, so the service looks healthy while match
 quality degrades.
 
 1. Identify the affected operation from the alert's `op` label.
-2. Confirm the failure rate: `dibs_match_llm_calls_total{op="<op>",outcome="llm_error"}`
+2. Confirm the failure rate: `dibs_match_llm_calls_total{op="<op>",outcome!="llm_ok"}`
+   (outcomes `llm_error`, `llm_empty` and `unparsable` all count as failures)
    against the total for the same `op`, or in logs:
    `kubectl -n dibs logs deploy/dibs --since=1h | grep '"metrics match_llm"'`.
 3. Typical causes are a gateway outage or rate limiting, or an expired or wrong
