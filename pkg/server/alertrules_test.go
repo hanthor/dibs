@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -107,8 +108,8 @@ func parseExposition(t *testing.T, body string) exposition {
 
 // scrapeAllFamilies drives one sample through every metric family the
 // alerts select on — a failing /readyz request, a failing background job, a
-// failing match-engine LLM call and one of each intake extraction outcome —
-// then scrapes /metrics.
+// failing and a succeeding match-engine LLM call and one of each intake
+// extraction outcome — then scrapes /metrics.
 func scrapeAllFamilies(t *testing.T) exposition {
 	t.Helper()
 	reqStats.record("GET", routeGroup("", "/readyz"), http.StatusInternalServerError, time.Millisecond)
@@ -136,6 +137,24 @@ func scrapeAllFamilies(t *testing.T) exposition {
 	eng := &match.Engine{Store: st, LLM: &match.LLM{BaseURL: gateway.URL + "/v1", Model: "test"}}
 	if _, err := eng.EnsureTLDR(context.Background(), idea); err != nil {
 		t.Fatalf("EnsureTLDR: %v", err)
+	}
+
+	// A succeeding match-engine LLM call: the error-ratio alert excludes
+	// outcome="llm_ok", and a matcher on a value the exporter never emits
+	// is a silent no-op — so the exposition must carry the llm_ok series.
+	okGateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]string{"content": "A punchy TLDR."}}},
+		})
+	}))
+	t.Cleanup(okGateway.Close)
+	okIdea := &store.Idea{Title: "Alert contract ok", Body: "First paragraph.\n\nSecond.", Author: "bob", Visibility: store.VisibilityPublic}
+	if err := st.Create(okIdea); err != nil {
+		t.Fatalf("store.Create: %v", err)
+	}
+	okEng := &match.Engine{Store: st, LLM: &match.LLM{BaseURL: okGateway.URL + "/v1", Model: "test"}}
+	if _, err := okEng.EnsureTLDR(context.Background(), okIdea); err != nil {
+		t.Fatalf("EnsureTLDR (ok): %v", err)
 	}
 
 	// Document extraction outcomes: ok (an in-process text upload),
