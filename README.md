@@ -132,7 +132,7 @@ deployments also work.
 | `DIBS_INTAKE_EXTRACT_WORKER` | _(on)_ | Set to `off` to extract uploaded documents in-process instead of in a memory-limited, time-limited child worker (not recommended: crafted documents can then exhaust the server's memory) |
 | `DIBS_STT_URL` | (unset) | Speech-to-text gateway URL; when set, enables voice/audio idea submission |
 | `DIBS_STT_KEY` | (unset) | API key for the STT gateway |
-| `DIBS_STT_MODEL` | (unset) | Model name routed by the STT gateway |
+| `DIBS_STT_MODEL` | `whisper-1` | Model name sent to the STT gateway; the gateway must route it (or an alias for it) |
 
 Voice recording: the browser records at 32 kbps (`audioBitsPerSecond`) and uploads 10 s slices as it goes; the file name and type follow the recorder's real container (webm, ogg or m4a). At 32 kbps the default 25 MB cap (`DIBS_INTAKE_MAX_MB`, which is also the STT request limit for OpenAI-style backends) holds roughly 100 minutes; 30 to 60 minutes is about 7 to 14 MB. A recording that outgrows the cap is refused. If a finished recording cannot be transcribed, for example because the upload limit is reached, the form offers a "Save recording" link so it can be attached later. Audio is held in a temp file only until transcription and is never kept.
 

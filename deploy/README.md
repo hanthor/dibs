@@ -361,7 +361,7 @@ the PDB to force a drain through.
 | `DIBS_INTAKE_EXTRACT_WORKER` | ConfigMap (optional) | _(on)_ | Set to `off` to extract uploaded documents in-process instead of in a memory-limited, time-limited child worker (not recommended) |
 | `DIBS_STT_URL` | Secret (optional) | unset | Speech-to-text gateway; unset ⇒ voice/audio idea submission disabled |
 | `DIBS_STT_KEY` | Secret (optional) | unset | API key for the STT gateway |
-| `DIBS_STT_MODEL` | Secret (optional) | unset | Model name routed by the STT gateway |
+| `DIBS_STT_MODEL` | Secret (optional) | `whisper-1` | Model name sent to the STT gateway; the gateway must route it (or an alias for it) |
 | `REPOS_SEED_FILE` | — (optional) | unset | Static repo-registry seed for dev/demo |
 
 The legacy `IDEATE_*` names (the product's pre-rename prefix) are still
