@@ -6,7 +6,8 @@
 // owner-editable fields (acceptingIdeas, topics, appetite) persist locally
 // in DATA_DIR and survive syncs.
 //
-// Hub contract (follow-up):
+// Hub contract (pinned by hack/fakehub/testdata/dibs-repos.json; re-record with
+// hack/record-hub-fixtures.sh):
 //
 //	GET {HUB_URL}/api/saas/dibs/repos
 //

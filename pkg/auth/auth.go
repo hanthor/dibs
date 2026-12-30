@@ -11,7 +11,8 @@
 // validates whatever cookie arrives by calling back to the hub and attaches
 // the resulting identity to the request context.
 //
-// Hub contract (see the follow-up note in the Wave 1 PR): the hub exposes
+// Hub contract (pinned by hack/fakehub/testdata/whoami.json; re-record with
+// hack/record-hub-fixtures.sh): the hub exposes
 //
 //	GET {HUB_URL}/api/saas/whoami
 //

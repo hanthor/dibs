@@ -2,7 +2,7 @@
 // the two endpoints Dibs consumes:
 //
 //	GET /api/saas/whoami        — any non-empty hive_hub_user cookie → the dev user
-//	GET /api/saas/dibs/repos  — a small static repo list
+//	GET /api/saas/dibs/repos  — the recorded repo feed (testdata/dibs-repos.json)
 //
 // Usage:
 //
@@ -12,6 +12,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -26,6 +27,11 @@ func main() {
 	log.Printf("fakehub listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, newHandler()))
 }
+
+// reposFixture is the recorded hub feed (see testdata/README.md).
+//
+//go:embed testdata/dibs-repos.json
+var reposFixture []byte
 
 // newHandler builds the fakehub mux. It is split from main so tests can
 // drive it through httptest against the real pkg/auth and pkg/registry hub
@@ -48,10 +54,7 @@ func newHandler() http.Handler {
 	})
 	mux.HandleFunc("GET /api/saas/dibs/repos", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode([]map[string]any{
-			{"repoID": "kubestellar/kubestellar", "hiveID": "hive-ks", "owner": "dev", "description": "Multi-cluster configuration management"},
-			{"repoID": "kubestellar/dibs", "hiveID": "hive-ks", "owner": "dev", "description": "A marketplace of ideas"},
-		})
+		_, _ = w.Write(reposFixture)
 	})
 	return mux
 }
