@@ -125,27 +125,7 @@ func New(cfg Config) http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(indexHTML)
 	})
-	for name, ctype := range uiAssets {
-		root.Handle("GET "+base+"/"+name, assetHandler(name, ctype))
-	}
-	// The credit wall is the public proof-of-flywheel: settled ideas only,
-	// facts already public via the credited GitHub issue.
-	root.HandleFunc("GET "+base+"/api/credits", dibsAPI.HandleCredits)
-	// The leaderboard is the credit wall's gamified sibling: aggregate
-	// scores/levels/badges for ideators already public via a settled issue.
-	root.HandleFunc("GET "+base+"/api/leaderboard", dibsAPI.HandleLeaderboard)
-	// The market surfaces power the logged-out landing's exchange look:
-	// ticker tape, live-markets board, and aggregate stats. Public by
-	// design — they expose only public ideas, already-public settled
-	// facts, and aggregate counts (see pkg/api/market.go).
-	root.HandleFunc("GET "+base+"/api/ticker", dibsAPI.HandleTicker)
-	root.HandleFunc("GET "+base+"/api/board", dibsAPI.HandleBoard)
-	root.HandleFunc("GET "+base+"/api/stats", dibsAPI.HandleStats)
-	// The repo value-index chart series (see pkg/api/index.go): derived,
-	// aggregate-only numbers per listed repo.
-	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/index", dibsAPI.HandleRepoIndex)
-	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/news", dibsAPI.HandleRepoNews)
-	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/qr.png", dibsAPI.HandleRepoQR)
+	registerPublicAPI(root, base, dibsAPI)
 	// /healthz is a liveness check only: it must stay cheap and independent
 	// of downstream dependencies, so a transient store hiccup (which a
 	// restart cannot fix on a single-replica, single-writer store) never
@@ -203,4 +183,39 @@ func New(cfg Config) http.Handler {
 	// route, so public, authenticated, rejected, MCP and probe responses
 	// all carry the same browser hardening headers (headers.go).
 	return reqMetrics.wrap(base, securityHeaders(root))
+}
+
+// publicRouter is the route-registration surface registerPublicAPI needs.
+// *http.ServeMux satisfies it; the route-label coverage test passes a
+// recorder, because ServeMux cannot list the patterns registered on it.
+type publicRouter interface {
+	Handle(pattern string, handler http.Handler)
+	HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request))
+}
+
+// registerPublicAPI mounts the unauthenticated UI assets and /api routes on
+// root. Every first /api path segment served here, like those in
+// api.Register, must be a key of apiRouteSegments (metrics.go).
+func registerPublicAPI(root publicRouter, base string, dibsAPI *api.API) {
+	for name, ctype := range uiAssets {
+		root.Handle("GET "+base+"/"+name, assetHandler(name, ctype))
+	}
+	// The credit wall is the public proof-of-flywheel: settled ideas only,
+	// facts already public via the credited GitHub issue.
+	root.HandleFunc("GET "+base+"/api/credits", dibsAPI.HandleCredits)
+	// The leaderboard is the credit wall's gamified sibling: aggregate
+	// scores/levels/badges for ideators already public via a settled issue.
+	root.HandleFunc("GET "+base+"/api/leaderboard", dibsAPI.HandleLeaderboard)
+	// The market surfaces power the logged-out landing's exchange look:
+	// ticker tape, live-markets board, and aggregate stats. Public by
+	// design — they expose only public ideas, already-public settled
+	// facts, and aggregate counts (see pkg/api/market.go).
+	root.HandleFunc("GET "+base+"/api/ticker", dibsAPI.HandleTicker)
+	root.HandleFunc("GET "+base+"/api/board", dibsAPI.HandleBoard)
+	root.HandleFunc("GET "+base+"/api/stats", dibsAPI.HandleStats)
+	// The repo value-index chart series (see pkg/api/index.go): derived,
+	// aggregate-only numbers per listed repo.
+	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/index", dibsAPI.HandleRepoIndex)
+	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/news", dibsAPI.HandleRepoNews)
+	root.HandleFunc("GET "+base+"/api/repos/{org}/{repo}/qr.png", dibsAPI.HandleRepoQR)
 }
