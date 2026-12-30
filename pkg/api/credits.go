@@ -80,10 +80,10 @@ func (a *API) handleMyStats(w http.ResponseWriter, r *http.Request) {
 	var st IdeatorStats
 	for _, idea := range ideas {
 		st.Posted++
-		if len(idea.Offers) > 0 || idea.Status != store.StatusDraft {
+		if idea.Matched() {
 			st.Offered++
 		}
-		if idea.Status == store.StatusAccepted || idea.Status == store.StatusIssueLaunched || idea.Status == store.StatusSettled {
+		if idea.AcceptedOrLater() {
 			st.Accepted++
 		}
 		if idea.Status == store.StatusSettled {

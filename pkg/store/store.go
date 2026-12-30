@@ -268,6 +268,29 @@ func (i *Idea) ModerationApproved() bool {
 	return i.ModerationState == ModerationApproved
 }
 
+// IsAcceptedOrLater reports whether a status is accepted or any later stage
+// (accepted, issue_launched, settled): a repo said yes.
+func IsAcceptedOrLater(status string) bool {
+	switch status {
+	case StatusAccepted, StatusIssueLaunched, StatusSettled:
+		return true
+	}
+	return false
+}
+
+// Matched reports whether the idea entered matching: it carries at least
+// one offer, or its status is anything past draft. Offers and status
+// survive idea edits, so the derivation is stable.
+func (i *Idea) Matched() bool {
+	return len(i.Offers) > 0 || i.Status != StatusDraft
+}
+
+// AcceptedOrLater reports whether a repo said yes (accepted, issue_launched
+// or settled). Funnel contract: settled ⊆ AcceptedOrLater ⊆ Matched.
+func (i *Idea) AcceptedOrLater() bool {
+	return IsAcceptedOrLater(i.Status)
+}
+
 // SettledTime is when the idea settled. Legacy settled records predate
 // SettledAt and fall back to UpdatedAt.
 func (i *Idea) SettledTime() time.Time {

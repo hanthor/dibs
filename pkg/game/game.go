@@ -41,30 +41,13 @@ var Levels = []Level{
 	{Name: "Platinum", Emoji: "", Min: 750},
 }
 
-// matched reports whether the idea entered matching: it carries at least
-// one offer, or its status is anything past draft (offered/accepted/
-// declined/issue_launched/settled all imply it was in play). Offers and
-// status survive idea edits, so the derivation is stable.
-func matched(i *store.Idea) bool {
-	return len(i.Offers) > 0 || i.Status != store.StatusDraft
-}
-
-// accepted reports whether a repo said yes (accepted or any later state).
-func accepted(i *store.Idea) bool {
-	switch i.Status {
-	case store.StatusAccepted, store.StatusIssueLaunched, store.StatusSettled:
-		return true
-	}
-	return false
-}
-
 // IdeaPoints is one idea's cumulative score contribution.
 func IdeaPoints(i *store.Idea) int {
 	pts := PointsPosted
-	if matched(i) {
+	if i.Matched() {
 		pts += PointsMatched
 	}
-	if accepted(i) {
+	if i.AcceptedOrLater() {
 		pts += PointsAccepted
 	}
 	if i.Status == store.StatusSettled {
@@ -159,7 +142,7 @@ func Badges(ideas []*store.Idea) []Badge {
 		}
 		if i.TargetRepo != "" {
 			repos[strings.ToLower(i.TargetRepo)] = true
-			if accepted(i) {
+			if i.AcceptedOrLater() {
 				acceptedRepos[strings.ToLower(i.TargetRepo)] = true
 			}
 		}

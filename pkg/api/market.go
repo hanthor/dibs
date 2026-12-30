@@ -32,11 +32,13 @@ func MarketPhase(status string) string {
 	switch status {
 	case store.StatusOffered:
 		return PhaseMatched
-	case store.StatusAccepted, store.StatusIssueLaunched:
-		return PhaseBuilding
 	case store.StatusSettled:
 		return PhaseShipped
-	default: // draft, declined — back on the market
+	default:
+		if store.IsAcceptedOrLater(status) {
+			return PhaseBuilding
+		}
+		// draft, declined — back on the market
 		return PhaseOpen
 	}
 }
@@ -216,11 +218,10 @@ func (a *API) HandleStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		st.Listed++
-		switch idea.Status {
-		case store.StatusAccepted, store.StatusIssueLaunched:
+		if idea.AcceptedOrLater() {
 			st.Matched++
-		case store.StatusSettled:
-			st.Matched++
+		}
+		if idea.Status == store.StatusSettled {
 			st.Shipped++
 			settledAuthors[strings.ToLower(idea.Author)] = true
 		}
