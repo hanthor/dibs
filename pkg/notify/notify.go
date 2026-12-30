@@ -101,10 +101,14 @@ func (s *Store) persistLocked() error {
 }
 
 // Add appends a notification for user, trimming the user's feed to
-// MaxPerUser (oldest dropped).
+// MaxPerUser (oldest dropped). Both failure paths (id generation and the
+// persist) are counted as error outcomes in the notification counter, so a
+// dropped notification is visible in /metrics, not only in the caller's
+// Warn line.
 func (s *Store) Add(user, kind, message, ideaID, repoID string) error {
 	id, err := newID()
 	if err != nil {
+		noteStats.record(kind, err)
 		return err
 	}
 	s.mu.Lock()
@@ -134,8 +138,10 @@ func (s *Store) Add(user, kind, message, ideaID, repoID string) error {
 		for _, n := range trimmed {
 			s.byID[n.ID] = n
 		}
+		noteStats.record(kind, err)
 		return err
 	}
+	noteStats.record(kind, nil)
 	return nil
 }
 

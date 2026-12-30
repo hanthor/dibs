@@ -21,6 +21,7 @@ import (
 	"github.com/hivecommons/dibs/pkg/deps"
 	"github.com/hivecommons/dibs/pkg/match"
 	"github.com/hivecommons/dibs/pkg/mcpserver"
+	"github.com/hivecommons/dibs/pkg/notify"
 )
 
 // DefaultBasePath is where Dibs is mounted when DIBS_BASE_PATH is unset:
@@ -161,6 +162,7 @@ func New(cfg Config) http.Handler {
 	go reqMetrics.logPeriodically(metricsLogInterval)
 	go match.LogLLMOutcomesPeriodically(metricsLogInterval)
 	go jobStats.logPeriodically(metricsLogInterval)
+	go notify.LogNotificationsPeriodically(metricsLogInterval)
 	// securityHeaders sits inside the metrics wrapper and outside every
 	// route, so public, authenticated, rejected, MCP and probe responses
 	// all carry the same browser hardening headers (headers.go).

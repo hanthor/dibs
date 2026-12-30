@@ -401,9 +401,18 @@ endpoint is not reachable from the public host. Metrics:
 `dibs_background_job_runs_total{job,result}`,
 `dibs_background_job_last_success_timestamp_seconds{job}`,
 `dibs_match_llm_calls_total{op,outcome}`,
+`dibs_notifications_total{kind,outcome}`,
 `dibs_rate_limited_total{operation}`,
 `dibs_moderation_queue_ideas{state}` (gauge, `state` is `flagged` or `pending`) and
 `dibs_moderation_oldest_pending_timestamp_seconds` (gauge).
+
+`dibs_notifications_total` counts in-app notification writes; `kind` is one
+of the six feed kinds (`match`, `offer`, `accepted`, `declined`, `issue`,
+`moderation`) and `outcome` is `ok` or `error`. An error outcome means the
+notification was rolled back and the recipient never received it while the
+request still succeeded — every series is emitted from process start (zero
+when unseen), so `increase(dibs_notifications_total{outcome="error"}[10m])`
+is the drop signal the `DibsNotificationsDropped` alert watches.
 
 The two `dibs_moderation_*` gauges are read from the idea store on every
 scrape, so they are right after a restart. Both are left out when the store

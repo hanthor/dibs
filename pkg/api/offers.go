@@ -39,20 +39,22 @@ func (a *API) registerOfferRoutes(mux Router, basePath string) {
 }
 
 // notifyAdd records a notification, logging (never failing the request) on
-// store errors. No-op when notifications are not wired.
+// store errors. No-op when notifications are not wired. The Warn line
+// carries the kind and idea_id so a dropped notification can be attributed
+// (issue #826); the drop itself is counted in dibs_notifications_total.
 func (a *API) notifyAdd(user, kind, message, ideaID, repoID string) {
 	if a.Notify == nil {
 		return
 	}
 	if err := a.Notify.Add(user, kind, message, ideaID, repoID); err != nil {
-		slog.Warn("api adding notification failed", "err", err)
+		slog.Warn("api adding notification failed", "kind", kind, "idea_id", ideaID, "err", err)
 	}
 }
 
 // MatchNotifier bridges the match engine's fresh-match events into the
 // notification store. It NEVER notifies a repo owner about a private idea —
 // private ideas reach repo owners only through an explicit offer.
-type MatchNotifier struct{ Notify *notify.Store }
+type MatchNotifier struct{ Notify Notifier }
 
 // NewMatch implements match.Notifier.
 func (n *MatchNotifier) NewMatch(ideaAuthor, repoOwner string, idea *store.Idea, repo *registry.RepoProfile, score float64) {
@@ -61,7 +63,7 @@ func (n *MatchNotifier) NewMatch(ideaAuthor, repoOwner string, idea *store.Idea,
 	}
 	add := func(user, msg string) {
 		if err := n.Notify.Add(user, notify.KindMatch, msg, idea.ID, repo.RepoID); err != nil {
-			slog.Warn("api adding match notification failed", "err", err)
+			slog.Warn("api adding match notification failed", "kind", notify.KindMatch, "idea_id", idea.ID, "err", err)
 		}
 	}
 	add(ideaAuthor, "Match: “"+idea.Title+"” fits "+repo.RepoID+".")

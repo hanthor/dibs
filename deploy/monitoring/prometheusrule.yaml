@@ -81,6 +81,20 @@ spec:
           annotations:
             runbook_url: https://github.com/hivecommons/dibs/blob/main/runbooks/incident-response.md#5-background-job-alerts
             summary: Dibs background job {{ $labels.job }} has not succeeded within its staleness threshold (1h for registry_sync, 8d for catalog_refresh, 2d for history_backfill and news_refresh).
+        # A dropped notification is otherwise invisible end to end (issue
+        # #826): the request still returns 200, the store rolls the
+        # notification back on persist error, and the only trace was a Warn
+        # line with no identifier. The counter is bounded (six kinds × two
+        # outcomes) and every series is emitted from process start, so
+        # increase() sees a stable zero baseline.
+        - alert: DibsNotificationsDropped
+          expr: sum by (kind) (increase(dibs_notifications_total{outcome="error"}[10m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/hivecommons/dibs/blob/main/runbooks/incident-response.md#11-notification-drop-alert
+            summary: Dibs dropped {{ $labels.kind }} notifications in the last 10 minutes; those recipients were never notified.
         - alert: DibsMatchLLMErrorRatio
           expr: |
             sum by (op) (increase(dibs_match_llm_calls_total{outcome="llm_error"}[30m]))

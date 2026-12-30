@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/hivecommons/dibs/pkg/match"
+	"github.com/hivecommons/dibs/pkg/notify"
 	"github.com/hivecommons/dibs/pkg/store"
 )
 
@@ -359,6 +360,36 @@ func TestBackgroundJobStaleAlertCoversEveryJob(t *testing.T) {
 		return
 	}
 	t.Fatal("DibsBackgroundJobStale not found")
+}
+
+// The dropped-notification alert is the only signal for an unwritable
+// notifications.json (issue #826): the triggering request still succeeds
+// and /readyz can stay green, so dropping the alert — or scoping it to
+// some kinds — returns to silence. It must select outcome="error" without
+// a kind matcher, and the exporter must emit a series for every kind the
+// store can write, so a kind added without a series fails here.
+func TestNotificationsDroppedAlertCoversEveryKind(t *testing.T) {
+	ex := scrapeAllFamilies(t)
+	for _, r := range loadAlertRules(t) {
+		if r.Alert != "DibsNotificationsDropped" {
+			continue
+		}
+		if !strings.Contains(r.Expr, `outcome="error"`) {
+			t.Errorf("DibsNotificationsDropped expr %q does not select outcome=\"error\"", r.Expr)
+		}
+		for _, m := range matcherRe.FindAllStringSubmatch(r.Expr, -1) {
+			if m[1] == "kind" {
+				t.Errorf("DibsNotificationsDropped expr %q filters on kind; every emitted kind must be covered", r.Expr)
+			}
+		}
+		for _, kind := range []string{notify.KindMatch, notify.KindOffer, notify.KindAccepted, notify.KindDeclined, notify.KindIssue, notify.KindModeration} {
+			if !ex["dibs_notifications_total"]["kind"][kind] {
+				t.Errorf("/metrics emits no dibs_notifications_total series for kind %q; the alert cannot see drops of it", kind)
+			}
+		}
+		return
+	}
+	t.Fatal("DibsNotificationsDropped not found")
 }
 
 // The autodeploy alerts are the only coverage for a stalled rollout

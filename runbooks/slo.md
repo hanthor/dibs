@@ -45,6 +45,8 @@ The `DibsHighLatencyP95` alert reads the same histogram's buckets.
 Background jobs: `dibs_background_job_runs_total{job,result}` and
 `time() - dibs_background_job_last_success_timestamp_seconds{job}` for
 staleness. LLM outcomes: `dibs_match_llm_calls_total{op,outcome}`.
+Notification delivery: `dibs_notifications_total{kind,outcome}` — any
+`outcome="error"` increase is a notification a recipient never received.
 
 ## Measuring from logs
 
@@ -60,7 +62,8 @@ Sum `count` by `status` class to compute the success ratio. Log flushes cover on
 the `/metrics` totals are not reset.
 
 LLM outcome counters have `msg` `metrics match_llm` with `op`, `outcome`,
-`count`.
+`count`. Notification outcomes flush `metrics notifications` lines with
+`kind`, `outcome` and `count`.
 
 Background jobs (`catalog_refresh`, `history_backfill`, `news_refresh`,
 `registry_sync`) flush `metrics job`

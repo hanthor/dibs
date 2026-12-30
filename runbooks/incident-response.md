@@ -316,3 +316,29 @@ that idea's clock, so read it as a lower bound on the wait.
    ```
 
    A 409 means the author edited the idea after you listed it: list again.
+
+## 11. Notification drop alert
+
+For `DibsNotificationsDropped`. In-app notifications (the navbar bell) are
+written best-effort: when `notifications.json` cannot be persisted, the store
+rolls the notification back and the recipient never receives it, while the
+request that triggered it still returned 200. Before issue #826 the only
+trace was a Warn line with no identifier.
+
+1. Confirm the drops: `dibs_notifications_total{kind="<kind>",outcome="error"}`
+   (the alert's `kind` label says which feed is affected: `match`, `offer`,
+   `accepted`, `declined`, `issue` or `moderation`).
+2. Find the affected ideas — the Warn lines carry the kind and idea ID:
+
+   ```sh
+   kubectl -n dibs logs deploy/dibs --since=1h \
+     | jq -c 'select(.msg == "api adding notification failed" or .msg == "api adding match notification failed") | {kind, idea_id, err}'
+   ```
+
+3. Typical cause is the data volume: full (see
+   [section 8](#8-data-volume-full)) or read-only after a bad rollout
+   ([release-rollback.md](release-rollback.md)). `/readyz` can stay green: it
+   probes the idea store's directory, not `notifications.json` itself.
+4. Dropped notifications are not replayed — once the volume is writable
+   again, confirm `outcome="error"` stops increasing, and tell the affected
+   users what they missed (the idea IDs from step 2).
