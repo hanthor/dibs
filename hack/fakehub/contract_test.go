@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -30,8 +29,10 @@ func jsonFields(t reflect.Type) map[string]bool {
 	return m
 }
 
-// hubFed are the fields the hub supplies; the rest of RepoProfile is local.
-var hubFed = []string{"repoID", "hiveID", "owner", "description", "contributeURL"}
+// hubFed are the fields the hub always sends. description and contributeURL
+// are omitempty on the hub (contributeURL is empty when a hive has no public
+// base; Dibs fills empty descriptions itself), so they are not required.
+var hubFed = []string{"repoID", "hiveID", "owner"}
 
 func TestFixtures_NoUnknownKeys(t *testing.T) {
 	var repos []map[string]any
@@ -75,7 +76,7 @@ func TestFixtures_NoUnknownKeys(t *testing.T) {
 	}
 }
 
-func TestFixtures_DecodeThroughClientsAndOwnerMatchesWhoAmI(t *testing.T) {
+func TestFixtures_DecodeThroughClients(t *testing.T) {
 	whoami, err := os.ReadFile("testdata/whoami.json")
 	if err != nil {
 		t.Fatal(err)
@@ -105,13 +106,14 @@ func TestFixtures_DecodeThroughClientsAndOwnerMatchesWhoAmI(t *testing.T) {
 		t.Fatal("no repos decoded")
 	}
 	for _, rp := range repos {
-		if rp.RepoID == "" || rp.HiveID == "" || rp.Description == "" || rp.ContributeURL == "" {
-			t.Errorf("decoded repo has zero hub-fed field: %+v", rp)
+		if rp.RepoID == "" || rp.HiveID == "" || rp.Owner == "" {
+			t.Errorf("decoded repo has zero always-sent hub field: %+v", rp)
 		}
 	}
-	// The hub guarantees the feed's owner is byte-identical to the username
-	// whoami reports; Dibs' "your repos" matching depends on it.
-	if !bytes.Equal([]byte(repos[0].Owner), []byte(id.Username)) {
-		t.Fatalf("feed owner %q != whoami username %q", repos[0].Owner, id.Username)
+	// The hub guarantees normalisation parity between the feed owner and the
+	// whoami username, not value equality (the feed is global and
+	// caller-independent), so only check that whoami decoded.
+	if id.Username == "" {
+		t.Fatal("whoami decoded no username")
 	}
 }

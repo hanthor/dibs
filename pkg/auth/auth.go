@@ -11,8 +11,9 @@
 // validates whatever cookie arrives by calling back to the hub and attaches
 // the resulting identity to the request context.
 //
-// Hub contract (pinned by hack/fakehub/testdata/whoami.json; re-record with
-// hack/record-hub-fixtures.sh): the hub exposes
+// Hub contract (checked against hack/fakehub/testdata/whoami.json, which is
+// currently hand-written to the decoded shape; recording from a real hub is
+// pending, see hack/record-hub-fixtures.sh): the hub exposes
 //
 //	GET {HUB_URL}/api/saas/whoami
 //
@@ -20,7 +21,7 @@
 //
 //	{"username":"...","display_name":"...","email":"...","avatar_url":"..."}
 //
-// and 401 otherwise. Until that endpoint lands hub-side, this package codes
+// and 401 otherwise. This package codes
 // against the HubClient interface so tests (and any interim adapter) can
 // substitute a fake.
 package auth

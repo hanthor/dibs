@@ -1,21 +1,22 @@
 // Package registry maintains profiles of hive-managed repositories and their
 // "accepting ideas" opt-in. Profiles are synced from the hub (via a HubClient
-// interface with a fake for tests — the hub-side endpoint is a small
-// follow-up, contract below) and/or seeded from a static JSON file
+// interface with a fake for tests; contract below) and/or seeded from a static JSON file
 // (REPOS_SEED_FILE) for dev/demo. Locally assigned ticker symbols and
 // owner-editable fields (acceptingIdeas, topics, appetite) persist locally
 // in DATA_DIR and survive syncs.
 //
-// Hub contract (pinned by hack/fakehub/testdata/dibs-repos.json; re-record with
-// hack/record-hub-fixtures.sh):
+// Hub contract (checked against hack/fakehub/testdata/dibs-repos.json, which is
+// currently hand-written to the decoded shape; recording from a real hub is
+// pending, see hack/record-hub-fixtures.sh):
 //
 //	GET {HUB_URL}/api/saas/dibs/repos
 //
 // returns 200 with
 //
-//	[{"repoID":"org/name","hiveID":"...","owner":"github-login","description":"..."}]
+//	[{"repoID":"org/name","hiveID":"...","owner":"github-login","description":"...","contributeURL":"..."}]
 //
 // listing every repo managed by a hive, with the hive owner's identity key.
+// description and contributeURL are omitted when empty.
 package registry
 
 import (
@@ -110,7 +111,7 @@ type HubClient interface {
 	ListRepos(ctx context.Context) ([]RepoProfile, error)
 }
 
-// HTTPHubClient is the production HubClient (codes against the follow-up hub
+// HTTPHubClient is the production HubClient (codes against the hub
 // endpoint documented in the package comment).
 type HTTPHubClient struct {
 	BaseURL   string
