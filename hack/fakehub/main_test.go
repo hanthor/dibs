@@ -86,28 +86,24 @@ func TestRepos_DecodeThroughRegistryClient(t *testing.T) {
 	srv := httptest.NewServer(newHandler())
 	defer srv.Close()
 
-	// Point GitHubAPI at the fakehub too: every seeded repo carries a
-	// description, so enrichDescriptions must make no outbound call. If a
-	// future seed drops its description the lookup lands on fakehub (404),
+	// Point GitHubAPI at the fakehub too: every fixture repo is expected to
+	// carry a description, so enrichDescriptions makes no outbound call. If a
+	// recording omits its description the lookup lands on fakehub (404),
 	// not on api.github.com, keeping the test hermetic either way.
 	c := &registry.HTTPHubClient{BaseURL: srv.URL, Client: srv.Client(), GitHubAPI: srv.URL}
 	repos, err := c.ListRepos(context.Background())
 	if err != nil {
 		t.Fatalf("ListRepos: %v", err)
 	}
-	if len(repos) != 2 {
-		t.Fatalf("got %d repos, want 2: %+v", len(repos), repos)
+	// Fixture content is owned by contract_test.go and changes on re-record,
+	// so only check contract-level properties here.
+	if len(repos) == 0 {
+		t.Fatal("no repos decoded")
 	}
 	for _, rp := range repos {
-		if rp.RepoID == "" || rp.HiveID == "" || rp.Owner == "" || rp.Description == "" {
-			t.Errorf("repo %+v is missing a hub-fed field (repoID/hiveID/owner/description)", rp)
+		if rp.RepoID == "" || rp.HiveID == "" || rp.Owner == "" {
+			t.Errorf("repo %+v is missing an always-sent hub field (repoID/hiveID/owner)", rp)
 		}
-	}
-	if repos[0].RepoID != "kubestellar/kubestellar" || repos[1].RepoID != "kubestellar/dibs" {
-		t.Fatalf("unexpected repo order/IDs: %q, %q", repos[0].RepoID, repos[1].RepoID)
-	}
-	if repos[0].HiveID != "hive-ks" || repos[0].Owner != "dev" {
-		t.Fatalf("repo[0] = %+v, want hiveID=hive-ks owner=dev", repos[0])
 	}
 }
 

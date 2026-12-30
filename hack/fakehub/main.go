@@ -28,7 +28,8 @@ func main() {
 	log.Fatal(http.ListenAndServe(addr, newHandler()))
 }
 
-// reposFixture is the recorded hub feed (see testdata/README.md).
+// reposFixture is the hub feed fixture: hand-written to the decoded shape
+// until a real recording lands (see testdata/README.md).
 //
 //go:embed testdata/dibs-repos.json
 var reposFixture []byte

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Re-record the hub contract fixtures from a running hub.
 #   HUB_URL=https://hub.example SESSION=<hive_hub_user cookie> hack/record-hub-fixtures.sh
+# Only contract_test.go depends on the fixture content.
 # Output is pretty-printed JSON written to hack/fakehub/testdata/.
 # Review the diff for private data before committing; the contract test
 # (go test ./hack/fakehub) then pins Dibs' clients to the new shape.
